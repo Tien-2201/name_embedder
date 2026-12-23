@@ -11,16 +11,21 @@ CLOSEST_COLOR = '#15803D'
 FARTHEST_COLOR = '#DC2626'
 LINE_COLOR = '#94A3B8'
 
+NAME_SIZE = 12    # tên người
+SCORE_SIZE = 12   # số cosine trên đường nối
+AXIS_SIZE = 12    # trục và chú thích
 
-def add_line(fig, coords, i, j, score, color, width, name, legend=True):
+
+def add_line(fig, coords, i, j, score, color, width, name, legend=True,
+             dash='solid', label=True):
     """Vẽ đoạn nối hai tên trong không gian 3D, ghi cosine ở trung điểm."""
     a, b = coords[i], coords[j]
     middle = [(p + q) / 2 for p, q in zip(a, b)]
     x, y, z = ([a[k], middle[k], b[k]] for k in range(3))
-    fig.add_trace(go.Scatter3d(x=x, y=y, z=z, mode='lines+text', name=name,
+    fig.add_trace(go.Scatter3d(x=x, y=y, z=z, mode='lines+text' if label else 'lines', name=name,
                                legendgroup=name, showlegend=legend,
-                               line=dict(color=color, width=width),
-                               text=['', f'{score:.4f}', ''], textfont=dict(color=color),
+                               line=dict(color=color, width=width, dash=dash),
+                               text=['', f'{score:.4f}', ''], textfont=dict(color=color, size=SCORE_SIZE),
                                hoverinfo='text', hovertext=f'{name}: {score:.4f}'))
 
 
@@ -39,11 +44,19 @@ def reference_lines(fig, result, reference):
 
 
 def pair_lines(fig, result):
-    """Chỉ nối cặp gần nhất và cặp xa nhất."""
-    closest, farthest = extreme_pairs(pair_ranking(result))
-    for pairs, color, name in [(closest, CLOSEST_COLOR, 'Cặp gần nhất'),
+    """Cặp gần nhất và xa nhất vẽ nét liền; mọi cặp còn lại vẽ nét đứt."""
+    pairs = pair_ranking(result)
+    closest, farthest = extreme_pairs(pairs)
+    # Nhiều tên thì ẩn số trên nét đứt cho đỡ rối (rê chuột vẫn xem được).
+    show_labels = len(result['names']) <= 6
+    others = [p for p in pairs if p not in closest and p not in farthest]
+    for k, pair in enumerate(others):
+        add_line(fig, result['coords'], pair['a'], pair['b'], pair['score'],
+                 LINE_COLOR, 4, 'Các cặp còn lại', k == 0,
+                 dash='dash', label=show_labels)
+    for group, color, name in [(closest, CLOSEST_COLOR, 'Cặp gần nhất'),
                                (farthest, FARTHEST_COLOR, 'Cặp xa nhất')]:
-        for k, pair in enumerate(pairs):
+        for k, pair in enumerate(group):
             add_line(fig, result['coords'], pair['a'], pair['b'], pair['score'],
                      color, 9, name, k == 0)
 
@@ -73,24 +86,28 @@ def figures(result, reference):
     ]:
         common = dict(mode='markers+text', text=[labels[i] for i in indices],
                       textposition='top center', name=label,
+                      textfont=dict(size=NAME_SIZE, color='#0F172A'),
                       customdata=[scores[i] for i in indices],
                       hovertemplate='%{text}<br>Cosine: %{customdata:.4f}<extra></extra>')
         xy = dict(x=[coords[i][0] for i in indices], y=[coords[i][1] for i in indices])
         fig3.add_trace(go.Scatter3d(**xy, z=[coords[i][2] for i in indices],
                                     marker=dict(size=8, color=color, symbol=symbol), **common))
-        fig2.add_trace(go.Scatter(**xy, marker=dict(size=13, color=color, symbol=symbol), **common))
+        fig2.add_trace(go.Scatter(**xy, marker=dict(size=13, color=color, symbol=symbol),
+                                  cliponaxis=False, **common))
     fig_pairs = go.Figure(fig3)
     reference_lines(fig3, result, reference)
     pair_lines(fig_pairs, result)
     for fig in (fig3, fig2, fig_pairs):
         fig.update_layout(template='plotly_white', paper_bgcolor='#ffffff',
-                          font=dict(color='#19283a'), legend=dict(orientation='h', y=-0.15))
+                          font=dict(color='#19283a', size=AXIS_SIZE),
+                          legend=dict(orientation='h', y=-0.15, font=dict(size=AXIS_SIZE + 1)))
     for fig, title in [(fig3, 'PCA 3D · nối từ tên mốc'),
                        (fig_pairs, 'PCA 3D · cặp gần nhất và xa nhất')]:
         fig.update_layout(title=title, height=750, uirevision='camera', margin=dict(l=0, r=0, t=55, b=45),
                           scene=dict(xaxis_title=axes[0], yaxis_title=axes[1],
                                      zaxis_title=axes[2], aspectmode='data'))
-    fig2.update_layout(title='PCA 2D', xaxis_title=axes[0], yaxis_title=axes[1])
+    fig2.update_layout(title='PCA 2D', xaxis_title=axes[0], yaxis_title=axes[1],
+                       height=520, margin=dict(l=80, r=130, t=90, b=60))
     order = sorted((i for i in range(len(names)) if i != reference), key=lambda i: scores[i])
     bar = go.Figure(go.Bar(x=[scores[i] for i in order], y=[labels[i] for i in order],
                            orientation='h', text=[f'{scores[i]:.4f}' for i in order],
