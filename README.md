@@ -1,4 +1,4 @@
-# Token3D
+# Name Embedder
 
 Ứng dụng Flask so sánh tên bằng embedding đa ngôn ngữ, cosine similarity và PCA.
 
