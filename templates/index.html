@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Name Embedder</title>
+  <style>
+    * { box-sizing: border-box }
+    body { margin:0; background:#f4f6fa; color:#19283a; font:16px system-ui,sans-serif }
+    main { max-width:1300px; margin:auto; padding:24px }
+    section { background:white; border:1px solid #dce3ec; border-radius:14px; padding:20px; margin:16px 0 }
+    h1,h2 { margin:0 0 12px } p { line-height:1.5 }
+    label { display:block; margin:10px 0 5px; font-weight:600 }
+    input,select,button { font:inherit; border:1px solid #b9c7d6; border-radius:8px; padding:9px 12px }
+    input[type=text] { width:100% } button { cursor:pointer; background:#edf3fa; color:#19334e }
+    button.primary { background:#185e9c; color:white; border-color:#185e9c }
+    button:disabled { opacity:.5; cursor:default }
+    .actions { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin:12px 0 }
+    .field { display:flex; gap:8px; align-items:center; margin:8px 0 }
+    .field input { flex:1; min-width:0 }
+    .muted { color:#526477 } #status { min-height:24px }
+    #winner { background:#e8f5ed; padding:14px; border-radius:8px; font-weight:600 }
+    table { border-collapse:collapse; width:100% } td,th { padding:9px; border-bottom:1px solid #dce3ec; text-align:left }
+    .plot { min-height:350px } [hidden] { display:none !important }
+    textarea { width:100%; font:13px monospace; border:1px solid #b9c7d6; border-radius:8px; padding:8px }
+    summary { cursor:pointer; padding:4px 0 }
+    .viewer { background:white; margin:16px 0 }
+    .viewer-bar { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap }
+    .viewer.zoomed { position:fixed; inset:0; z-index:1000; margin:0; padding:12px; overflow:hidden }
+    body.no-scroll { overflow:hidden }
+    button.active { background:#185e9c; color:white; border-color:#185e9c }
+    .scroll { overflow-x:auto }
+  </style>
+  <script src="/plotly.js"></script>
+  <script src="/static/app.js" defer></script>
+</head>
+<body><main>
+  <h1>Name Embedder</h1>
+  <p class="muted">Phân tích vector embedding bằng cosine similarity và PCA.</p>
+  <section>
+    <h2>Nhập tên</h2>
+    <p class="muted">Ô đầu tiên là tên của bạn, các ô còn lại là tên của những người khác.</p>
+    <div class="actions">
+      <label for="count">Số lượng tên</label>
+      <input id="count" type="number" min="2" max="100" value="4" style="width:85px">
+      <button id="resize">Áp dụng</button>
+    </div>
+    <div id="fields"></div>
+    <div class="actions">
+      <button id="add">+ Thêm tên</button>
+    </div>
+    <label for="reference">Tên dùng làm mốc so sánh</label>
+    <select id="reference"></select>
+    <div class="actions">
+      <button id="mainRef">Dùng tên chính</button>
+    </div>
+    <div class="actions">
+      <button class="primary" id="compute">Phân tích</button>
+      <button id="export" disabled>Tải báo cáo HTML</button>
+    </div>
+    <div id="status" role="status" class="muted"></div>
+  </section>
+  <div id="results" hidden>
+    <section>
+      <h2>Embedding vector</h2>
+      <p id="source" class="muted"></p>
+      <div id="vectors"></div>
+      <button id="downloadVectors">Tải các vector (JSON)</button>
+    </section>
+    <section>
+      <h2>Cosine similarity và trực quan hóa</h2>
+      <p>cos(A, B) = (A · B) / (‖A‖ × ‖B‖). Giá trị càng lớn thì hai vector càng gần nhau.</p>
+      <p id="mainWinner"></p>
+      <div class="actions">
+        <button id="modeRef" class="active">So sánh với tên mốc</button>
+        <button id="modePairs">So sánh giữa các tên với nhau</button>
+      </div>
+      <p id="winner"></p>
+      <p id="details" class="muted"></p>
+      <div class="scroll"><table><thead><tr><th id="firstColumn">Tên</th><th>Cosine</th></tr></thead><tbody id="ranking"></tbody></table></div>
+      <div id="refView">
+        <div id="bar" class="plot"></div>
+        <div class="viewer">
+          <div class="viewer-bar">
+            <span class="muted">Kéo để xoay, lăn chuột để thu phóng.</span>
+            <button class="zoom">⛶ Phóng to</button>
+          </div>
+          <div id="pca3" class="plot"></div>
+        </div>
+      </div>
+      <div id="pairView">
+        <div id="matrix" class="plot"></div>
+        <div class="viewer">
+          <div class="viewer-bar">
+            <span class="muted">Kéo để xoay, lăn chuột để thu phóng.</span>
+            <button class="zoom">⛶ Phóng to</button>
+          </div>
+          <div id="pca3Pairs" class="plot"></div>
+        </div>
+      </div>
+      <div id="pca2" class="plot"></div>
+      <p class="muted">PCA là phép chiếu giảm chiều. Xếp hạng và đường nối được chọn theo cosine trên vector gốc,
+        nên độ dài đoạn thẳng trên hình chỉ mang tính minh họa.</p>
+    </section>
+  </div>
+</main></body></html>
